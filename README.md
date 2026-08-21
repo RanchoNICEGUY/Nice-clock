@@ -1,6 +1,8 @@
 # Nice Clock (Clock of Clocks) ⏰
 
-<img width="800" height="240" alt="CleanShot 2026-08-22 at 3  30 34" src="https://github.com/user-attachments/assets/feab0825-3d8b-4de1-91c7-b6a328730b97" />
+<p align="center">
+<img width="800" height="319" alt="CleanShot 2026-08-22 at 3  32 55" src="https://github.com/user-attachments/assets/a89221ad-3ec6-4f3e-9c3f-29f9b1986dff" />
+</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-macOS%2013.0+-blue?style=flat-square&logo=apple" alt="macOS" />
