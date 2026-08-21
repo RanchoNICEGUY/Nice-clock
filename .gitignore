@@ -1,0 +1,9 @@
+.build/
+.swiftpm/
+*.app
+.DS_Store
+*.xcodeproj
+*.xcworkspace
+build_app.sh
+Sources/SafeVault/
+SafeVault.app/
