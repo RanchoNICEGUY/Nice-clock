@@ -7,9 +7,9 @@ public enum ClockTheme: String, CaseIterable, Identifiable {
     case cyberpunk = "Cyberpunk"
     case matrix = "Matrix Green"
     case gold = "Luxury Gold"
-    
+
     public var id: String { rawValue }
-    
+
     public var backgroundColor: Color {
         switch self {
         case .minimal:
@@ -26,7 +26,7 @@ public enum ClockTheme: String, CaseIterable, Identifiable {
             return Color(red: 0.06, green: 0.06, blue: 0.08).opacity(0.95)
         }
     }
-    
+
     public var handColor: Color {
         switch self {
         case .minimal:
@@ -43,7 +43,7 @@ public enum ClockTheme: String, CaseIterable, Identifiable {
             return Color(red: 1.0, green: 0.84, blue: 0.42)
         }
     }
-    
+
     public var hourHandColor: Color {
         switch self {
         case .minimal:
@@ -54,7 +54,7 @@ public enum ClockTheme: String, CaseIterable, Identifiable {
             return handColor
         }
     }
-    
+
     public var glowColor: Color? {
         switch self {
         case .cyberpunk:

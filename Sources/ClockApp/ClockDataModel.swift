@@ -1,138 +1,98 @@
 import Foundation
 import Combine
 
-public struct ClockState {
-    public var currentVal: Double
-    public var startVal: Double
-    public var targetVal: Double
-    
-    public init(val: Double = 458) {
-        self.currentVal = val
-        self.startVal = val
-        self.targetVal = val
+/// 动画使用单调时间，读数使用当地墙上时间。用户校时不会打断插值。
+struct ClockTransition {
+    let start: [Double]
+    let target: [Double]
+    let began: TimeInterval
+    let duration: TimeInterval
+
+    func values(at now: TimeInterval) -> [Double] {
+        guard duration > 0, now < began + duration else { return target }
+        guard now > began else { return start }
+        let t = (now - began) / duration
+        // 保留原项目的指数缓动公式。
+        let ease = (1 - exp(-10 * t)) / (1 - exp(-10.0))
+        return zip(start, target).map { a, b in a + (b - a) * ease }
+    }
+
+    func nextDelay(at now: TimeInterval, wallSeconds: TimeInterval) -> TimeInterval {
+        let toSecond = floor(wallSeconds) + 1 - wallSeconds
+        let toEnd = began + duration - now
+        guard duration > 0, toEnd > 0 else { return toSecond }
+        return min(1.0 / 60.0, toSecond, toEnd)
     }
 }
 
-public class ClockDataModel: ObservableObject {
-    // 10 digits pattern delta from Desmos formula (24 values each -> 24 clocks per digit: 4 cols x 6 rows)
-    public static let delta: [[Double]] = [
-        [180,360,360,360,360,375,165,180,360,360,375,165,165,540,360,360,345,165,540,360,360,360,360,345], // 0
-        [180,375,458,458,180,375,165,540,360,360,345,165,165,180,360,360,360,345,540,345,458,458,458,458], // 1
-        [180,360,360,375,180,375,165,180,375,165,165,165,165,165,165,540,345,165,540,345,540,360,360,345], // 2
-        [180,375,458,458,180,375,165,165,180,375,165,165,165,540,345,540,345,165,540,360,360,360,360,345], // 3
-        [458,458,180,360,360,375,458,458,165,180,360,345,180,360,345,540,360,375,540,360,360,360,360,345], // 4
-        [180,375,180,360,360,375,165,165,165,180,375,165,165,540,345,165,165,165,540,360,360,345,540,345], // 5
-        [180,360,360,360,360,375,165,180,375,180,375,165,165,540,345,165,165,165,540,360,360,345,540,345], // 6
-        [458,458,458,458,180,375,458,458,458,458,165,165,180,360,360,360,345,165,540,360,360,360,360,345], // 7
-        [180,360,360,360,360,375,165,180,375,180,375,165,165,540,345,540,345,165,540,360,360,360,360,345], // 8
-        [180,375,180,360,360,375,165,165,165,180,375,165,165,540,345,540,345,165,540,360,360,360,360,345]  // 9
-    ]
-    
-    // Column start positions for the 6 digits: H1, H2, [gap], M1, M2, [gap], S1, S2
-    public static let colStarts = [0, 4, 9, 13, 18, 22]
-    public static let totalCols = 26
-    public static let totalRows = 6
-    
-    // 6 digits x 24 clocks = 144 clocks total
-    @Published public var clockStates: [ClockState]
-    @Published public var currentTheme: ClockTheme = .minimal
-    @Published public var is24HourFormat: Bool = true
-    @Published public var isAlwaysOnTop: Bool = false
-    @Published public var transitionDuration: Double = 0.65 // Transition duration in seconds
-    
+struct ClockFrame: Equatable {
+    var values: [Double]
+    var label: String
+}
+
+final class ClockDataModel: ObservableObject {
+    @Published private(set) var frame: ClockFrame
+    @Published var currentTheme: ClockTheme = .minimal
+    @Published var is24HourFormat = true {
+        didSet { if is24HourFormat != oldValue { refresh(force: true) } }
+    }
+    @Published var isAlwaysOnTop = false
+    @Published var transitionDuration: Double = 0.65
+    var reduceMotion = false {
+        didSet { if reduceMotion != oldValue { refresh(force: true, snap: true) } }
+    }
+
     private var timer: Timer?
-    private var animationStartTime: Date = Date()
-    private var lastDigits: [Int] = [-1, -1, -1, -1, -1, -1]
-    
-    public init() {
-        self.clockStates = Array(repeating: ClockState(), count: 144)
-        startClockTimer()
+    private var transition: ClockTransition
+    private var previousSecond: TimeInterval?
+    private var running = false
+
+    init(initial: ClockReadout = ClockReadout(date: Date(), is24Hour: true)) {
+        let values = ClockFace.values(for: initial)
+        frame = ClockFrame(values: values, label: initial.label)
+        transition = ClockTransition(start: values, target: values, began: 0, duration: 0)
     }
-    
-    public func startClockTimer() {
-        updateTimeTargets(forceUpdate: true)
-        
-        timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
-            self?.tickAnimation()
-        }
+
+    func startClockTimer() {
+        running = true
+        refresh(force: true, snap: true)
     }
-    
-    public func stopClockTimer() {
+
+    func stopClockTimer() {
+        running = false
         timer?.invalidate()
         timer = nil
     }
-    
-    private func updateTimeTargets(forceUpdate: Bool = false) {
+
+    deinit { timer?.invalidate() }
+
+    private func refresh(force: Bool = false, snap: Bool = false) {
+        guard running else { return }
+        timer?.invalidate()
         let date = Date()
-        let calendar = Calendar.current
-        
-        let hour = calendar.component(.hour, from: date)
-        let displayHour = is24HourFormat ? hour : (hour % 12 == 0 ? 12 : hour % 12)
-        let minute = calendar.component(.minute, from: date)
-        let second = calendar.component(.second, from: date)
-        
-        let d0 = displayHour / 10
-        let d1 = displayHour % 10
-        let d2 = minute / 10
-        let d3 = minute % 10
-        let d4 = second / 10
-        let d5 = second % 10
-        
-        let currentDigits = [d0, d1, d2, d3, d4, d5]
-        
-        var changed = forceUpdate
-        if !changed {
-            for i in 0..<6 {
-                if currentDigits[i] != lastDigits[i] {
-                    changed = true
-                    break
-                }
-            }
+        let wall = date.timeIntervalSince1970
+        let now = ProcessInfo.processInfo.systemUptime
+        let second = floor(wall)
+        var label = frame.label
+        if force || previousSecond != second {
+            let readout = ClockReadout(date: date, is24Hour: is24HourFormat)
+            let target = ClockFace.values(for: readout)
+            let jump = previousSecond.map { abs($0 - second) > 1 } ?? true
+            let start = transition.values(at: now)
+            let instant = snap || jump || reduceMotion || start == target
+            transition = ClockTransition(start: start, target: target, began: now,
+                                         duration: instant ? 0 : transitionDuration)
+            previousSecond = second
+            label = readout.label
         }
-        
-        if changed {
-            lastDigits = currentDigits
-            animationStartTime = Date()
-            
-            for digitIndex in 0..<6 {
-                let digitVal = currentDigits[digitIndex]
-                let deltaVals = ClockDataModel.delta[digitVal]
-                
-                for idx in 0..<24 {
-                    let globalClockIndex = digitIndex * 24 + idx
-                    let targetVal = deltaVals[idx]
-                    
-                    var state = clockStates[globalClockIndex]
-                    state.startVal = state.currentVal
-                    state.targetVal = targetVal
-                    clockStates[globalClockIndex] = state
-                }
-            }
+        // 每帧最多发布一次。静止时不再按帧唤醒，直接等到下一秒。
+        let next = ClockFrame(values: transition.values(at: now), label: label)
+        if frame != next { frame = next }
+        let interval = transition.nextDelay(at: now, wallSeconds: wall)
+        let tick = Timer(fire: date.addingTimeInterval(max(0.001, interval)), interval: 0, repeats: false) { [weak self] _ in
+            self?.refresh()
         }
-    }
-    
-    private func tickAnimation() {
-        updateTimeTargets(forceUpdate: false)
-        
-        let elapsed = Date().timeIntervalSince(animationStartTime)
-        let t = min(1.0, max(0.0, elapsed / transitionDuration))
-        
-        // Easing formula from Desmos: (1 - exp(-10 * t)) / (1 - exp(-10))
-        let easeVal: Double
-        if t >= 1.0 {
-            easeVal = 1.0
-        } else {
-            let expFactor = 1.0 - exp(-10.0 * t)
-            let expMax = 1.0 - exp(-10.0)
-            easeVal = expFactor / expMax
-        }
-        
-        for i in 0..<144 {
-            var state = clockStates[i]
-            // Direct kinetic interpolation of clock time value
-            state.currentVal = state.startVal + (state.targetVal - state.startVal) * easeVal
-            clockStates[i] = state
-        }
+        timer = tick
+        RunLoop.main.add(tick, forMode: .common)
     }
 }

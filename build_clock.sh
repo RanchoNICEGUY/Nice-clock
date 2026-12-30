@@ -1,20 +1,37 @@
 #!/bin/bash
-set -e
+# 在仓库根目录生成本地应用包。遇到旧包、同名文件或链接时，保留原对象并退出。
+set -euo pipefail
 
-echo "Building ClockApp release binary..."
+if (( $# )); then
+    printf '%s\n' '用法：./build_clock.sh' >&2
+    exit 64
+fi
+
+cd -- "$(dirname -- "$0")"
+root="$(pwd -P)"
+app="$root/ClockApp.app"
+if [[ -e "$app" || -L "$app" || -L "$root/.build" ]]; then
+    printf '%s\n' '目标已存在，或构建目录是符号链接。请检查目录，原文件将保留。' >&2
+    exit 73
+fi
+
 swift build -c release --product ClockApp
+bin="$(swift build -c release --show-bin-path)/ClockApp"
+[[ -x "$bin" ]] || { printf '%s\n' '未找到可执行文件。' >&2; exit 1; }
 
-BIN_PATH=$(swift build -c release --show-bin-path)/ClockApp
-APP_DIR="/Users/rancho/Desktop/TheStuff/ClockApp.app"
-
-echo "Creating macOS .app bundle at $APP_DIR..."
-rm -rf "$APP_DIR"
-mkdir -p "$APP_DIR/Contents/MacOS"
-mkdir -p "$APP_DIR/Contents/Resources"
-
-cp "$BIN_PATH" "$APP_DIR/Contents/MacOS/ClockApp"
-
-cat << 'EOF' > "$APP_DIR/Contents/Info.plist"
+# mkdir 独占新目录，避免覆盖编译过程中出现的同名包。
+mkdir "$app" || exit 73
+mkdir "$app/Contents" "$app/Contents/MacOS"
+# 只剥离新包的调试符号，保留 SwiftPM 构建目录中的原始产物。
+executable="$app/Contents/MacOS/ClockApp"
+/usr/bin/strip -S -o "$executable" "$bin"
+if LC_ALL=C /usr/bin/grep -aFq -e "$root/" -e '/Users/' -e '/var/folders/' "$executable"; then
+    printf '%s\n' '应用包仍带有本机构建路径，已停止打包。' >&2
+    exit 1
+else
+    [[ $? -eq 1 ]] || exit 1
+fi
+cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -22,24 +39,26 @@ cat << 'EOF' > "$APP_DIR/Contents/Info.plist"
     <key>CFBundleExecutable</key>
     <string>ClockApp</string>
     <key>CFBundleIdentifier</key>
-    <string>com.desmos.clockofclocks</string>
+    <string>io.github.ranchoniceguy.NiceClock</string>
     <key>CFBundleName</key>
     <string>ClockApp</string>
+    <key>CFBundleDisplayName</key>
+    <string>Nice Clock</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0</string>
+    <string>1.1.0</string>
+    <key>CFBundleVersion</key>
+    <string>2</string>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>
 </plist>
-EOF
-
-chmod +x "$APP_DIR/Contents/MacOS/ClockApp"
-
-# Register with macOS Launch Services
-/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP_DIR"
-
-echo "Successfully built ClockApp.app!"
+PLIST
+/usr/bin/plutil -lint "$app/Contents/Info.plist"
+# 仅对刚刚创建的包做本地临时签名，无证书、无时间戳请求。
+/usr/bin/codesign --sign - --timestamp=none "$app"
+/usr/bin/codesign --verify --strict "$app"
+printf '%s\n' '已完成本地构建。用 open ClockApp.app 打开时钟。'
