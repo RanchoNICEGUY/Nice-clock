@@ -7,3 +7,10 @@
 build_app.sh
 Sources/SafeVault/
 SafeVault.app/
+*.xcresult
+*.dSYM/
+*.p12
+*.mobileprovision
+.env
+.env.*
+preview.svg

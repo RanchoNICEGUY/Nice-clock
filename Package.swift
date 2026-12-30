@@ -14,6 +14,7 @@ let package = Package(
             name: "ClockApp",
             dependencies: [],
             path: "Sources/ClockApp"
-        )
+        ),
+        .testTarget(name: "ClockAppTests", dependencies: ["ClockApp"])
     ]
 )

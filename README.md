@@ -1,170 +1,48 @@
-# Nice Clock (Clock of Clocks) ⏰
+# Nice Clock
 
-<p align="center">
-<img width="800" height="319" alt="CleanShot 2026-08-22 at 3  32 55" src="https://github.com/user-attachments/assets/a89221ad-3ec6-4f3e-9c3f-29f9b1986dff" />
-</p>
+144 个小表盘拼成一座 macOS 桌面时钟。每秒钟，变化的指针会转向新位置，画出时、分、秒。开启系统的「减弱动态效果」后，指针直接到位。
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Platform-macOS%2013.0+-blue?style=flat-square&logo=apple" alt="macOS" />
-  <img src="https://img.shields.io/badge/Swift-5.9+-orange?style=flat-square&logo=swift" alt="Swift" />
-  <img src="https://img.shields.io/badge/License-GPL--3.0-green?style=flat-square" alt="License" />
-</p>
+![Nice Clock 的白色表盘，显示 20 时 08 分 56 秒](docs/clock-face.svg)
 
-[English](#english) | [中文说明](#chinese)
+这张图由程序在指定时刻导出，使用和 SwiftUI 画布相同的布局和指针坐标。
 
----
+## 在本机运行
 
-<a name="english"></a>
-## 🇬🇧 English
-
-**Nice Clock** is a sleek, frameless, and minimalist kinetic desktop clock for macOS. It reproduces the iconic **"Clock in a Clock" (Clock of Clocks)** mathematical formulation originally created on Desmos by **elN4ch0** and **Arglin**.
-
-Instead of traditional digital numbers, time is formed by **144 synchronized miniature analog clocks** whose minute and hour hands rotate continuously to trace out the digits of current time ($HH:MM:SS$).
-
----
-
-### ✨ Features
-
-- 🪟 **Frameless & Borderless**: Completely removed standard macOS window title bars and sidebars (`NSWindowStyleMask.borderless`).
-- 🖱️ **Free Dragging**: Click and drag anywhere on the clock to move the window freely around your desktop.
-- 🎛️ **Auto-Hiding Floating Micro-Controls**: Subtle floating buttons appear when hovering over the window and fade out smoothly when idle:
-  - 🔴 **Close** ($\times$)
-  - 🟡 **Minimize** ($-$)
-  - 📌 **Always on Top** (Pin window above all apps)
-  - 🎨 **Theme Switcher** (Cycle through built-in color schemes)
-  - ⚙️ **Settings Drawer** (Toggle 12h/24h format & fine-tune transition speed)
-- 🎨 **6 Aesthetic Themes**:
-  - **Desmos White**: Crisp minimalist black lines on clean white background.
-  - **OLED Dark**: Pitch-black background with pure white hand geometry.
-  - **Frosted Glass**: Translucent glassmorphism with subtle glow.
-  - **Cyberpunk**: Vibrant neon cyan and hot pink accents.
-  - **Matrix Green**: Terminal phosphor-green aesthetic.
-  - **Luxury Gold**: Warm champagne gold tones.
-- ⚡ **High Performance Native Swift**: 60 / 120 FPS smooth rendering powered by SwiftUI `Canvas` and AppKit.
-
----
-
-### 📐 Mathematical Mechanics
-
-The application directly executes the single-line Desmos formula:
-
-$$v(t) = v_{\text{start}} + (v_{\text{target}} - v_{\text{start}}) \cdot \frac{1 - e^{-10t}}{1 - e^{-10}}$$
-
-- **Grid Layout**: 6 digits ($HH:MM:SS$) $\times$ 24 clocks per digit (4 columns $\times$ 6 rows) = **144 small analog clocks**.
-- **Hand Angles**:
-  - **Minute Hand** (length $1.0$): $\theta_{\text{min}} = v \cdot \frac{2\pi}{60}$
-  - **Hour Hand** (length $0.8$): $\theta_{\text{hr}} = v \cdot \frac{2\pi}{720}$
-- **Kinetic Easing**: Smooth physical acceleration and deceleration curve $\frac{1 - e^{-10t}}{1 - e^{-10}}$ provides fluid kinetic hand choreography during digit transitions.
-
----
-
-### 🚀 Build & Run
-
-#### Prerequisites
-- macOS 13.0 (Ventura) or later
-- Xcode / Swift 5.9+ command line tools
-
-#### Building the Application
+需要 macOS 13 或更新版本，以及带有 macOS SDK 的 Swift 5.9 或更新版本。项目没有外部 Swift 包依赖。
 
 ```bash
-# Clone the repository
-git clone https://github.com/langcher752-droid/Nice-clock.git
+git clone https://github.com/RanchoNICEGUY/Nice-clock.git
 cd Nice-clock
-
-# Build release .app bundle
-chmod +x build_clock.sh
-./build_clock.sh
-
-# Launch the app
-open ClockApp.app
-```
-
-Or run directly via Swift Package Manager:
-```bash
 swift run ClockApp
 ```
 
----
+在表盘空白处拖动窗口。将指针移入窗口，右上角会显示置顶、切换主题、设置、最小化和关闭。设置中可以切换 12 或 24 小时制，选择六种主题之一，或将过渡时长调整到 0.2 至 1.2 秒。最小化后时钟暂停刷新，恢复时直接对齐本地时间。
 
-<a name="chinese"></a>
-## 🇨🇳 中文说明
+## 导出指定时刻
 
-**Nice Clock** 是一款专为 macOS 设计的极简、无边框动力学数字时钟软件。它精准还原了 **elN4ch0** 与 **Arglin** 在 Desmos 平台上创作的经典数学艺术作品 —— **“时钟里的时钟”（Clock in a Clock / Clock of Clocks）**。
-
-整座时钟由 **144 个微型模拟时钟**组成，所有表盘的时针与分针按照精确的数学矩阵与动力学插值算法协同转动，实时构成当前的数字时间（$HH:MM:SS$）。
-
----
-
-### ✨ 主要特性
-
-- 🪟 **无 Bar、无边栏设计**：完全移除系统窗口标题栏与侧边栏，呈现纯粹的极简视觉效果。
-- 🖱️ **桌面自由拖拽**：按住表盘任意位置即可在桌面随心拖拽放置。
-- 🎛️ **悬浮微型按钮**：鼠标悬停时平滑浮现微型控制按钮，无操作时自动渐隐：
-  - 🔴 **关闭应用** ($\times$)
-  - 🟡 **窗口最小化** ($-$)
-  - 📌 **置顶显示**（窗口保持在所有软件最上层）
-  - 🎨 **主题切换**（快速切换多种配色风格）
-  - ⚙️ **设置面板**（支持 12/24 小时制切换及过渡动画速度调节）
-- 🎨 **6 种色彩主题**：
-  - **Desmos 经典白**：白底黑线，还原经典纯粹的数学线稿质感。
-  - **OLED 纯黑**：深邃黑底搭配纯白几何指针。
-  - **磨砂毛玻璃**：半透明毛玻璃背景与柔和光感。
-  - **赛博朋克**：电光霓虹蓝与粉紫荧光。
-  - **黑客帝国**：暗绿荧光终端风格。
-  - **奢华金**：沉稳典雅的香槟金配色。
-- ⚡ **原生极致性能**：基于 Swift 6 与 SwiftUI `Canvas` / AppKit，60 / 120 FPS 高刷流畅运行。
-
----
-
-### 📐 数学原理与动力学公式
-
-本软件严格解析并实现了 Desmos 单行时钟公式：
-
-$$v(t) = v_{\text{start}} + (v_{\text{target}} - v_{\text{start}}) \cdot \frac{1 - e^{-10t}}{1 - e^{-10}}$$
-
-- **网格构成**：6 个时间数字（时、分、秒）$\times$ 每个数字 24 个表盘（4 列 $\times$ 6 行）= **共 144 个模拟时钟**。
-- **指针角度计算**：
-  - **分针**（长度 $1.0$）：$\theta_{\text{min}} = v \cdot \frac{2\pi}{60}$
-  - **时针**（长度 $0.8$）：$\theta_{\text{hr}} = v \cdot \frac{2\pi}{720}$
-- **指数动力学平滑**：利用 $\frac{1 - e^{-10t}}{1 - e^{-10}}$ 曲线赋予指针在数字翻转时先快后慢的真实机械阻尼质感。
-
----
-
-### 🚀 编译与运行
-
-#### 环境要求
-- macOS 13.0 (Ventura) 及以上
-- Swift 5.9+ / Xcode 命令行工具
-
-#### 一键编译与启动
+以下命令不会打开窗口。输入固定使用 24 小时制，输出为白色主题的 SVG。可用 `--12h` 改变显示方式。
 
 ```bash
-# 克隆仓库
-git clone https://github.com/langcher752-droid/Nice-clock.git
-cd Nice-clock
+swift run ClockApp --preview 20:08:56 > preview.svg
+swift run ClockApp --preview 13:04:09 --12h | sed -n '2p'
+```
 
-# 构建 macOS 原生应用程序包
-chmod +x build_clock.sh
+`24:00:00` 等无效输入会返回状态码 64。预览命令写入标准输出，重定向前请确认目标文件可以覆盖。
+
+## 验证与本地打包
+
+```bash
+./verify.sh
 ./build_clock.sh
-
-# 启动时钟
 open ClockApp.app
 ```
 
-或使用 Swift 命令行直接运行：
-```bash
-swift run ClockApp
-```
+`verify.sh` 执行 XCTest，离屏绘制六种主题，并将命令行输出与本页的图逐字节比对。也可以单独执行 `swift test`。
 
----
+`build_clock.sh` 将应用放在仓库根目录。如果同名文件、应用包或链接已经存在，脚本会保留它并返回 73。请先自行移动旧包再重建。脚本会剥离包内可执行文件的调试符号并检查本机构建路径。新包仅使用本机临时签名，未进行 Developer ID 签名或公证。
 
-### 📜 鸣谢与开源协议 (Credits & License)
+## 指针怎样组成数字
 
-- **Original Desmos Formula**: elN4ch0 & Arglin
-- **License**: [GNU General Public License v3.0](LICENSE)
+每个数字使用 4 列、6 行表盘。两根指针按同一个刻度值旋转，一根每 60 个刻度转一圈，另一根每 720 个刻度转一圈。每秒切换目标值，过渡期间用指数曲线插值。指针静止时，时钟等到下一秒再刷新。
 
----
-
-## 推荐
-
-如果你在找 OpenAI 兼容的大模型 API 中转 / 聚合服务，可以试试 [vsllm.cc](https://vsllm.cc/register?aff=K1Pe)（推荐链接）。
+原项目将 Desmos 的 *Clock in a Clock* 公式归功于 **elN4ch0 和 Arglin**。本项目沿用原仓库的 [GNU GPL v3 许可证](LICENSE)。参阅[来源与鸣谢](THIRD_PARTY_NOTICES.md)和[更新记录](CHANGELOG.md)。
